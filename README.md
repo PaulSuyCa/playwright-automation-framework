@@ -28,7 +28,8 @@ Cucumber ejecuta los escenarios Gherkin y sus step definitions. Los Page Objects
 │   ├── step-definitions/    # Definiciones de pasos reutilizables
 │   └── support/             # Custom World y hooks
 ├── tests/
-│   ├── integration/        # Selección real de escenarios Cucumber
+│   ├── fixtures/evidence/  # Escenario aislado de fallo controlado
+│   ├── integration/        # Selección y validación de evidencias
 │   └── unit/               # Pruebas unitarias del runner
 ├── cucumber.cjs             # Configuración centralizada de Cucumber
 ├── .gitignore
@@ -76,6 +77,7 @@ npm run test:chromium:tag -- @Login
 npm run test:firefox:tag -- --tags "@Login and not @LoginError"
 npm run test:runner                # Pruebas unitarias
 npm run test:selection             # Selección de escenarios (sin navegador)
+npm run test:evidence              # Fallo controlado aislado (requiere Chromium)
 npm run typecheck                  # Validación TypeScript
 npm audit --audit-level=low       # Todas las severidades
 ```
@@ -104,6 +106,8 @@ npm run report
 Abrir `reports/<browser>/html/index.html` después de ejecutar las pruebas y generar el reporte. El JSON se conserva en `reports/<browser>/cucumber-report.json`; las capturas de escenarios fallidos se almacenan en `screenshots/<browser>/` y se adjuntan al resultado Cucumber cuando es posible.
 
 Cada ejecución reemplaza únicamente las evidencias del navegador seleccionado. Los resultados de distintos navegadores pueden corresponder a ejecuciones diferentes. `npm run clean` elimina todos los reportes y capturas generados. Estos directorios no se versionan.
+
+La validación de evidencias ejecuta un escenario deliberadamente fallido sobre una página HTML local, fuera de `src/features`. Comprueba el código de salida, el error esperado, la captura PNG, su adjunto JSON y el reporte HTML. La prueba de integración es exitosa únicamente si esos controles se cumplen. En CI se conserva un artefacto separado `cucumber-evidence-validation`, sin mezclar el fallo controlado con la regresión de SauceDemo.
 
 ## Integración continua
 

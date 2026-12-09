@@ -57,6 +57,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Validate failure evidence on an isolated local page
+        if: success() && matrix.browser == 'chromium'
+        run: npm run test:evidence
+      - name: Upload controlled failure evidence
+        if: always() && matrix.browser == 'chromium' && hashFiles('evidence-validation/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-evidence-validation
+          path: evidence-validation/
+          if-no-files-found: error
+          retention-days: 7
+
   regression-gate:
     name: Cross-Browser Quality Gate
     runs-on: ubuntu-24.04
