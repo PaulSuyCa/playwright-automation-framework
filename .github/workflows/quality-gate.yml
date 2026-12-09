@@ -35,28 +35,5 @@ jobs:
       - name: Validate all Gherkin steps without browser execution
         run: npx cucumber-js --require-module ts-node/register --require "src/step-definitions/**/*.ts" --require "src/support/**/*.ts" src/features --dry-run --format progress
       - name: Audit dependencies
-        id: audit
         if: always() && !cancelled()
         run: npm audit --audit-level=high
-      - name: Generate dependency repair candidate (temporary)
-        if: failure() && !cancelled() && steps.audit.outcome == 'failure' && github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          # Generate a candidate only; never push files or bypass the audit gate.
-          set +e
-          npm audit fix --package-lock-only --ignore-scripts --audit-level=high --no-fund
-          repair_status=$?
-          set -e
-          echo "REPAIR_EXIT=$repair_status"
-          node - <<'NODE'
-          const fs = require('node:fs');
-          for (const file of ['package.json', 'package-lock.json']) {
-            const raw = fs.readFileSync(file, 'utf8');
-            const payload = JSON.stringify(JSON.parse(raw));
-            for (let i = 0; i < payload.length; i += 3000) {
-              console.log('REPAIR_CHUNK ' + file + ' ' + i + ' ' + payload.slice(i, i + 3000));
-            }
-            console.log('REPAIR_END ' + file + ' ' + payload.length);
-          }
-          NODE
-          npm audit --audit-level=high
