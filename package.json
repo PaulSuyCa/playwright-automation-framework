@@ -19,7 +19,8 @@
     "test:allLocal": "node scripts/run-bdd.js --browser local",
     "report": "node scripts/generate-html-report.js",
     "typecheck": "tsc --noEmit",
-    "test:runner": "node --test tests/unit/run-bdd.test.js"
+    "test:runner": "node --test tests/unit/run-bdd.test.js",
+    "test:selection": "node --test tests/integration/cucumber-selection.test.js"
   },
   "keywords": [],
   "devDependencies": {

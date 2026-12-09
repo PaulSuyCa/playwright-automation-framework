@@ -35,7 +35,31 @@ jobs:
       - name: TypeScript validation
         run: npm run typecheck
       - name: Validate all Gherkin steps without browser execution
-        run: npx cucumber-js --require-module ts-node/register --require "src/step-definitions/**/*.ts" --require "src/support/**/*.ts" src/features --dry-run --format progress
+        run: npx cucumber-js --config cucumber.cjs --dry-run
+      - name: Validate Cucumber tag selection
+        env:
+          VALIDATE_EMPTY_SELECTION: 'true'
+        run: npm run test:selection
       - name: Audit all vulnerability severities
         if: always() && !cancelled()
         run: npm audit --audit-level=low
+      - name: Validate dependency cleanup candidate (temporary)
+        if: success() && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          npm uninstall --save-dev --package-lock-only --ignore-scripts --no-fund chai @types/chai cross-env
+          npm audit --audit-level=low
+          npm ci
+          npm run test:runner
+          npm run typecheck
+          npm run test:selection
+          node - <<'NODE'
+          const fs = require('node:fs');
+          for (const file of ['package.json', 'package-lock.json']) {
+            const payload = JSON.stringify(JSON.parse(fs.readFileSync(file, 'utf8')));
+            for (let i = 0; i < payload.length; i += 3000) {
+              console.log('CLEANUP_CHUNK ' + file + ' ' + i + ' ' + payload.slice(i, i + 3000));
+            }
+            console.log('CLEANUP_END ' + file + ' ' + payload.length);
+          }
+          NODE

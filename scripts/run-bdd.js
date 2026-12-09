@@ -91,11 +91,7 @@ function runBrowser(browser, tag) {
   console.log('Running BDD regression on ' + browser);
   const result = spawnSync(process.execPath, [
     cli,
-    '--require-module', 'ts-node/register',
-    '--require', 'src/step-definitions/**/*.ts',
-    '--require', 'src/support/**/*.ts',
-    'src/features',
-    '--format', 'progress',
+    '--config', 'cucumber.cjs',
     '--format', 'json:' + report,
     '--tags=' + tag
   ], {
