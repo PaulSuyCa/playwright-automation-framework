@@ -27,7 +27,10 @@ Cucumber ejecuta los escenarios Gherkin y sus step definitions. Los Page Objects
 │   ├── pages/               # Page Objects tipados
 │   ├── step-definitions/    # Definiciones de pasos reutilizables
 │   └── support/             # Custom World y hooks
-├── tests/unit/              # Pruebas unitarias del runner
+├── tests/
+│   ├── integration/        # Selección real de escenarios Cucumber
+│   └── unit/               # Pruebas unitarias del runner
+├── cucumber.cjs             # Configuración centralizada de Cucumber
 ├── .gitignore
 ├── package.json
 ├── package-lock.json
@@ -72,9 +75,12 @@ npm run test:allRemote             # Chromium + Firefox + WebKit
 npm run test:chromium:tag -- @Login
 npm run test:firefox:tag -- --tags "@Login and not @LoginError"
 npm run test:runner                # Pruebas unitarias
+npm run test:selection             # Selección de escenarios (sin navegador)
 npm run typecheck                  # Validación TypeScript
 npm audit --audit-level=low       # Todas las severidades
 ```
+
+La configuración de rutas, carga de TypeScript y formato de consola reside en `cucumber.cjs`. El runner selecciona los navegadores y las rutas de evidencia. Las pruebas de integración verifican expresiones de tags sin abrir navegadores; en CI también se comprueba que una ejecución vacía devuelve código de salida distinto de cero, sin borrar evidencias locales.
 
 El tag predeterminado es `@SauceDemo`. Las ejecuciones por tags requieren una expresión válida; si no seleccionan escenarios, el runner devuelve un error. Los perfiles de varios navegadores ejecutan de forma secuencial y devuelven un código distinto de cero si alguno falla.
 
@@ -103,7 +109,7 @@ Cada ejecución reemplaza únicamente las evidencias del navegador seleccionado.
 
 | Workflow | Responsabilidad |
 | --- | --- |
-| Security and Quality Gate | npm ci, pruebas unitarias, typecheck, dry-run Gherkin y auditoría de todas las severidades |
+| Security and Quality Gate | npm ci, pruebas unitarias, integración de selección de tags, typecheck, dry-run Gherkin y auditoría de todas las severidades |
 | Tests Playwright + Cucumber | Regresión Chromium, Firefox y WebKit; artefactos y resumen por navegador; check consolidado |
 | Tests Playwright + Cucumber - tags | Ejecución manual por navegador y expresión de tags |
 
