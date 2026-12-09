@@ -2,17 +2,17 @@ import type { Page } from 'playwright';
 import { expect } from '@playwright/test';
 
 export class CheckoutPage {
-  constructor(private page: Page) {}
+  constructor(private readonly page: Page) {}
 
-  async fillInformation(firstName: string, lastName: string, postalCode: string) {
-    await this.page.fill('input[data-test="firstName"]', firstName);
-    await this.page.fill('input[data-test="lastName"]', lastName);
-    await this.page.fill('input[data-test="postalCode"]', postalCode);
-    await this.page.click('input[data-test="continue"]');
+  async fillInformation(firstName: string, lastName: string, postalCode: string): Promise<void> {
+    await this.page.locator('input[data-test="firstName"]').fill(firstName);
+    await this.page.locator('input[data-test="lastName"]').fill(lastName);
+    await this.page.locator('input[data-test="postalCode"]').fill(postalCode);
+    await this.page.locator('input[data-test="continue"]').click();
   }
 
-  async finishOrder() {
-    await this.page.click('button[data-test="finish"]');
+  async finishOrder(): Promise<void> {
+    await this.page.locator('button[data-test="finish"]').click();
   }
 
   async assertCheckout(confirmation: string): Promise<void> {

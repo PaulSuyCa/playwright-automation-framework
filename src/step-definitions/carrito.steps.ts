@@ -1,25 +1,30 @@
 import { When, Then } from '@cucumber/cucumber';
-import { expect } from 'chai';
 import type { CustomWorld } from '../support/world';
 
-// Agregar producto al carrito
+function parseCount(value: string): number {
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    throw new Error('El contador esperado debe ser un entero no negativo.');
+  }
+  return Number(value);
+}
+
 When('agrega el producto {string} al carrito', async function (this: CustomWorld, productId: string) {
   await this.inventoryPage.addProductToCart(productId);
-  await this.inventoryPage.openCart();
 });
 
 Then('el contador del carrito debería mostrar {string}', async function (this: CustomWorld, count: string) {
-  const cartCount = await this.inventoryPage.getCartCount();
-  expect(cartCount.toString()).to.equal(count);
-  await this.cartPage.assertCountProduct(count);
+  await this.inventoryPage.assertCartCount(parseCount(count));
 });
 
-// Ver productos en el carrito
 When('ingresa al carrito de compras', async function (this: CustomWorld) {
   await this.inventoryPage.openCart();
+  await this.cartPage.assertOpened();
+});
+
+Then('debería ver {string} productos en el carrito', async function (this: CustomWorld, count: string) {
+  await this.cartPage.assertItemCount(parseCount(count));
 });
 
 Then('debería ver el producto {string} en el carrito', async function (this: CustomWorld, productName: string) {
-  const productNames = await this.cartPage.getProductNames();
-  await this.cartPage.assertProduct(productNames, productName);
+  await this.cartPage.assertProduct(productName);
 });
