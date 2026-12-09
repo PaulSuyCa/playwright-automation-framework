@@ -30,6 +30,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Runner unit tests
+        run: npm run test:runner
       - name: TypeScript validation
         run: npm run typecheck
       - name: Validate all Gherkin steps without browser execution

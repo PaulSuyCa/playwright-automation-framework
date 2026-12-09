@@ -30,7 +30,8 @@ After(async function (this: CustomWorld, scenario) {
   try {
     if (scenario.result?.status === Status.FAILED && this.page && !this.page.isClosed()) {
       try {
-        const dir = path.resolve('screenshots');
+        const browser = (process.env.BROWSER ?? 'chromium').trim().toLowerCase();
+        const dir = path.resolve('screenshots', browser);
         await fs.mkdir(dir, { recursive: true });
         const name = scenario.pickle.name.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
         const screenshot = await this.page.screenshot({

@@ -44,7 +44,7 @@ jobs:
       - name: Run existing BDD regression
         run: npm run test:base -- --tags "$TEST_TAG"
       - name: Generate HTML report
-        if: always() && hashFiles('reports/cucumber-report.json') != ''
+        if: always() && hashFiles('reports/**/cucumber-report.json') != ''
         run: npm run report
       - name: Upload reports and screenshots
         if: always()
