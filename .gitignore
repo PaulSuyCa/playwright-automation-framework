@@ -29,3 +29,5 @@ Thumbs.db
 ehthumbs.db
 Icon?
 evidence-validation/
+ci-artifacts/
+ci-consolidated/

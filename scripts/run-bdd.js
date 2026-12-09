@@ -127,6 +127,7 @@ function main(args) {
   const started = Date.now();
   const execution = {
     id: randomUUID(),
+    workflowRunId: process.env.GITHUB_ACTIONS === 'true' ? process.env.GITHUB_RUN_ID || null : null,
     tag,
     browsers,
     startedAt,

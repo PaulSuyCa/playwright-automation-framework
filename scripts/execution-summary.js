@@ -42,7 +42,7 @@ function summarize(execution) {
     if (row.total !== null) for (const key of Object.keys(totals)) totals[key] += row[key];
   }
   const complete = Boolean(execution.finishedAt) && rows.every(row => row.total !== null);
-  const success = complete && rows.every(row => row.outcome === 'Passed' && row.total > 0 && row.passed === row.total);
+  const success = complete && !(execution.reportingIssues || []).length && rows.every(row => row.outcome === 'Passed' && row.total > 0 && row.passed === row.total);
   return { rows, ...totals, complete, success };
 }
 
@@ -97,7 +97,7 @@ function renderHtml(execution, links = {}) {
     '<br>ID: ' + escape(execution.id) + '</p></header><div class="cards">' +
     [['Escenarios registrados',s.total],['Aprobados',s.passed],['Fallidos',s.failed],['Otros',s.other],['Duración',seconds(execution.elapsedMs)]]
       .map(([label,value]) => '<div class="card">' + escape(label) + '<strong>' + escape(value) + '</strong></div>').join('') +
-    '</div><section><h2>Resultados por navegador</h2><p>' + (s.complete ? 'Resultados registrados para todos los navegadores seleccionados.' :
+    '</div>' + ((execution.reportingIssues || []).length ? '<section><h2>Incidencias de reporting</h2><ul>' + execution.reportingIssues.map(issue => '<li>' + escape(issue) + '</li>').join('') + '</ul></section>' : '') + '<section><h2>Resultados por navegador</h2><p>' + (s.complete ? 'Resultados registrados para todos los navegadores seleccionados.' :
       'Ejecución incompleta: los totales incluyen únicamente los resultados disponibles.') +
     '</p><table><thead><tr><th>Navegador</th><th>Estado</th><th>Total</th><th>OK</th><th>Fallos</th><th>Otros</th><th>Duración</th><th>Reporte</th></tr></thead><tbody>' +
     table + '</tbody></table></section>' + details +

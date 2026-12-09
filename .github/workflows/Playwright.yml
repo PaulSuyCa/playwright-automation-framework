@@ -104,17 +104,51 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  consolidated-report:
+    name: Consolidated BDD report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [web-tests]
+    if: ${{ !cancelled() }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download browser reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: 'cucumber-{chromium,firefox,webkit}'
+          path: ci-artifacts
+          merge-multiple: false
+      - name: Consolidate browser results
+        if: ${{ !cancelled() }}
+        run: node scripts/consolidate-ci-report.js
+      - name: Upload consolidated report
+        if: always() && hashFiles('ci-consolidated/reports/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-consolidated
+          path: ci-consolidated/
+          if-no-files-found: error
+          retention-days: 7
+
   regression-gate:
     name: Cross-Browser Quality Gate
     runs-on: ubuntu-24.04
     timeout-minutes: 2
-    needs: [web-tests, windows-compatibility]
+    needs: [web-tests, windows-compatibility, consolidated-report]
     if: always()
     steps:
-      - name: Require every browser and Windows compatibility to pass
+      - name: Require browsers, Windows compatibility and consolidated report
         env:
           REGRESSION_RESULT: ${{ needs.web-tests.result }}
           WINDOWS_RESULT: ${{ needs.windows-compatibility.result }}
+          REPORT_RESULT: ${{ needs.consolidated-report.result }}
         shell: bash
         run: |
           if [[ "$REGRESSION_RESULT" != "success" ]]; then
@@ -125,4 +159,8 @@ jobs:
             echo "Windows compatibility did not succeed: $WINDOWS_RESULT"
             exit 1
           fi
-          echo "All three browser jobs and Windows compatibility completed successfully."
+          if [[ "$REPORT_RESULT" != "success" ]]; then
+            echo "Consolidated reporting did not succeed: $REPORT_RESULT"
+            exit 1
+          fi
+          echo "All three browser jobs, Windows compatibility and consolidated reporting completed successfully."
