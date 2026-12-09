@@ -117,7 +117,7 @@ npm run report
 npm run test:evidence
 ```
 
-La versión estable se validó en GitHub Actions (Ubuntu). Los siguientes valores son los resultados esperados para esa versión, no una certificación de una ejecución local:
+La versión v1.0.0 se validó en GitHub Actions (Ubuntu). El pipeline incorpora además una comprobación específica en Windows para la selección de escenarios y el fallo controlado de evidencias, sin duplicar la regresión contra SauceDemo. Los siguientes valores son los resultados esperados para esa versión, no una certificación de una ejecución local:
 
 | Control | Resultado esperado |
 | --- | --- |
@@ -159,7 +159,7 @@ La validación de evidencias ejecuta un escenario deliberadamente fallido sobre 
 | Workflow | Responsabilidad |
 | --- | --- |
 | Security and Quality Gate | npm ci, pruebas unitarias, integración de selección de tags, typecheck, dry-run Gherkin y auditoría de todas las severidades |
-| Tests Playwright + Cucumber | Regresión Chromium, Firefox y WebKit; artefactos y resumen por navegador; check consolidado |
+| Tests Playwright + Cucumber | Regresión Chromium, Firefox y WebKit; validación aislada del tooling BDD en Windows; artefactos y resumen por navegador; check consolidado |
 | Tests Playwright + Cucumber - tags | Ejecución manual por navegador y expresión de tags |
 
 Los workflows automáticos se ejecutan en pull requests a main y pushes a main. La regresión también admite ejecución manual. La matriz no cancela los demás navegadores por un fallo, limita la concurrencia contra el demo y publica evidencias cuando existen, con retención de siete días.

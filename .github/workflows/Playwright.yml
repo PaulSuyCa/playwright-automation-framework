@@ -69,20 +69,60 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  windows-compatibility:
+    name: Windows compatibility (BDD tooling)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Audit all vulnerability severities
+        run: npm audit --audit-level=low
+      - name: Validate Cucumber tag selection on Windows
+        env:
+          VALIDATE_EMPTY_SELECTION: 'true'
+        run: npm run test:selection
+      - name: Install Chromium
+        run: npx playwright install chromium
+      - name: Validate isolated failure evidence on Windows
+        run: npm run test:evidence
+      - name: Upload Windows controlled failure evidence
+        if: always() && hashFiles('evidence-validation/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-evidence-validation-windows
+          path: evidence-validation/
+          if-no-files-found: error
+          retention-days: 7
+
   regression-gate:
     name: Cross-Browser Quality Gate
     runs-on: ubuntu-24.04
     timeout-minutes: 2
-    needs: [web-tests]
+    needs: [web-tests, windows-compatibility]
     if: always()
     steps:
-      - name: Require every browser to pass
+      - name: Require every browser and Windows compatibility to pass
         env:
           REGRESSION_RESULT: ${{ needs.web-tests.result }}
+          WINDOWS_RESULT: ${{ needs.windows-compatibility.result }}
         shell: bash
         run: |
           if [[ "$REGRESSION_RESULT" != "success" ]]; then
             echo "Cross-browser regression did not succeed: $REGRESSION_RESULT"
             exit 1
           fi
-          echo "All three browser jobs completed successfully."
+          if [[ "$WINDOWS_RESULT" != "success" ]]; then
+            echo "Windows compatibility did not succeed: $WINDOWS_RESULT"
+            exit 1
+          fi
+          echo "All three browser jobs and Windows compatibility completed successfully."

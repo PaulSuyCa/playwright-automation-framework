@@ -30,7 +30,7 @@ test('real Cucumber failure produces a PNG attachment and an HTML report', { tim
     fs.mkdirSync(jsonDir);
     const jsonPath = path.join(jsonDir, 'cucumber-report.json');
     const run = spawnSync(process.execPath, [
-      cli, '--config', config, '--format', 'json:' + jsonPath
+      cli, '--config', config, '--format', 'json:"' + jsonPath + '"'
     ], {
       cwd: root,
       env: {
