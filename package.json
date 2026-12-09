@@ -22,7 +22,7 @@
   },
   "keywords": [],
   "devDependencies": {
-    "@cucumber/cucumber": "^11.3.0",
+    "@cucumber/cucumber": "13.3.0",
     "@playwright/test": "^1.52.0",
     "@types/chai": "^5.2.2",
     "chai": "^5.2.0",
