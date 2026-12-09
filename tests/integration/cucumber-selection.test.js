@@ -15,7 +15,7 @@ function dryRun(tag) {
     const report = path.join(dir, 'report.json');
     const result = spawnSync(process.execPath, [
       cli, '--config', 'cucumber.cjs', '--dry-run',
-      '--format', 'json:' + report, '--tags=' + tag
+      '--format', 'json:"' + report + '"', '--tags=' + tag
     ], { cwd: root, encoding: 'utf8', timeout: 60_000 });
     if (result.error) throw result.error;
     assert.equal(result.status, 0, result.stdout + '\n' + result.stderr);
