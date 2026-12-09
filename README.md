@@ -1,7 +1,8 @@
 # Playwright Cucumber Framework
 
-[![Quality Gate](https://github.com/PaulSuyCa/playwright-automation-framework/actions/workflows/quality-gate.yml/badge.svg?branch=main)](https://github.com/PaulSuyCa/playwright-automation-framework/actions/workflows/quality-gate.yml)
-[![Cross-Browser](https://github.com/PaulSuyCa/playwright-automation-framework/actions/workflows/Playwright.yml/badge.svg?branch=main)](https://github.com/PaulSuyCa/playwright-automation-framework/actions/workflows/Playwright.yml)
+[![Quality Gate](https://github.com/PaulSuyCa/playwright-cucumber-framework/actions/workflows/quality-gate.yml/badge.svg?branch=main)](https://github.com/PaulSuyCa/playwright-cucumber-framework/actions/workflows/quality-gate.yml)
+[![Cross-Browser](https://github.com/PaulSuyCa/playwright-cucumber-framework/actions/workflows/Playwright.yml/badge.svg?branch=main)](https://github.com/PaulSuyCa/playwright-cucumber-framework/actions/workflows/Playwright.yml)
+[![Release](https://img.shields.io/github/v/release/PaulSuyCa/playwright-cucumber-framework)](https://github.com/PaulSuyCa/playwright-cucumber-framework/releases/latest)
 ![Node.js 22](https://img.shields.io/badge/Node.js-22-339933)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)
 
@@ -53,16 +54,32 @@ Cucumber ejecuta los escenarios Gherkin y sus step definitions. Los Page Objects
 
 ## Instalación
 
-Requiere Node.js 22 y npm. Usar Git Bash en Windows.
+Requiere Git, Node.js 22 (versión utilizada en CI) y npm. En Windows, ejecutar los comandos desde Git Bash.
 
 ```bash
-git clone https://github.com/PaulSuyCa/playwright-automation-framework.git
-cd playwright-automation-framework
-npm ci
-npx playwright install chromium firefox
+node -v
+npm -v
+git --version
 ```
 
-Para incluir WebKit, ejecutar `npx playwright install webkit`. En Linux, utilizar `npx playwright install --with-deps chromium firefox webkit` si se necesitan las dependencias del sistema.
+```bash
+git clone https://github.com/PaulSuyCa/playwright-cucumber-framework.git
+cd playwright-cucumber-framework
+npm ci
+npx playwright install chromium firefox webkit
+```
+
+Para ejecutar únicamente Chromium, basta con instalar ese navegador mediante `npx playwright install chromium`. En Linux, utilizar `npx playwright install --with-deps chromium firefox webkit` si se necesitan las dependencias del sistema.
+
+Si ya existe una copia local, desde su directorio (con el árbol de trabajo limpio):
+
+```bash
+git remote set-url origin https://github.com/PaulSuyCa/playwright-cucumber-framework.git
+git switch main
+git pull --ff-only origin main
+npm ci
+npx playwright install chromium firefox webkit
+```
 
 ## Ejecución
 
@@ -85,6 +102,34 @@ npm audit --audit-level=low       # Todas las severidades
 La configuración de rutas, carga de TypeScript y formato de consola reside en `cucumber.cjs`. El runner selecciona los navegadores y las rutas de evidencia. Las pruebas de integración verifican expresiones de tags sin abrir navegadores; en CI también se comprueba que una ejecución vacía devuelve código de salida distinto de cero, sin borrar evidencias locales.
 
 El tag predeterminado es `@SauceDemo`. Las ejecuciones por tags requieren una expresión válida; si no seleccionan escenarios, el runner devuelve un error. Los perfiles de varios navegadores ejecutan de forma secuencial y devuelven un código distinto de cero si alguno falla.
+
+## Validación local
+
+Desde la raíz del repositorio, después de instalar dependencias y navegadores:
+
+```bash
+npm run typecheck
+npm audit --audit-level=low
+npm run test:runner
+npm run test:selection
+npm run test:allRemote
+npm run report
+npm run test:evidence
+```
+
+La versión estable se validó en GitHub Actions (Ubuntu). Los siguientes valores son los resultados esperados para esa versión, no una certificación de una ejecución local:
+
+| Control | Resultado esperado |
+| --- | --- |
+| TypeScript | Sin errores |
+| Auditoría de dependencias | 0 vulnerabilidades detectadas |
+| Pruebas unitarias del runner | 8 aprobadas |
+| Selección de escenarios | 4 aprobadas, 1 omitida fuera de CI |
+| Regresión de tres navegadores | 6 escenarios por navegador (18 ejecuciones) |
+| Reportes HTML | Un reporte por navegador |
+| Prueba de evidencias | 1 aprobada, con fallo intencional verificado internamente |
+
+La prueba de rechazo de una selección vacía se ejecuta exclusivamente con la configuración de CI para no reemplazar reportes locales existentes. La prueba de evidencias usa un directorio temporal y lo limpia al finalizar; el artefacto separado se conserva en CI. Si `npm audit` detecta nuevas vulnerabilidades, investigar antes de realizar cambios de dependencias; no ejecutar `npm audit fix --force` como solución automática.
 
 ## Cobertura
 
@@ -119,7 +164,15 @@ La validación de evidencias ejecuta un escenario deliberadamente fallido sobre 
 
 Los workflows automáticos se ejecutan en pull requests a main y pushes a main. La regresión también admite ejecución manual. La matriz no cancela los demás navegadores por un fallo, limita la concurrencia contra el demo y publica evidencias cuando existen, con retención de siete días.
 
-Los checks previstos para proteger main son `Dependency audit and BDD checks` y `Cross-Browser Quality Gate`. El criterio de publicación es que todos los controles obligatorios estén aprobados y la auditoría detecte cero vulnerabilidades (críticas, altas, moderadas y bajas).
+Los checks obligatorios para proteger `main` son `Dependency audit and BDD checks` y `Cross-Browser Quality Gate`. El criterio de publicación es que todos los controles obligatorios estén aprobados y la auditoría detecte cero vulnerabilidades (críticas, altas, moderadas y bajas).
+
+## Versionado y evolución
+
+- [Release estable v1.0.0](https://github.com/PaulSuyCa/playwright-cucumber-framework/releases/tag/v1.0.0).
+- [Entrega original v0.1.0-challenge](https://github.com/PaulSuyCa/playwright-cucumber-framework/tree/v0.1.0-challenge).
+- [Backlog y Milestone v1.1.0](https://github.com/PaulSuyCa/playwright-cucumber-framework/milestone/1).
+
+La protección de `main` exige pull requests y los Quality Gates indicados. Las versiones publicadas se conservan mediante tags inmutables por política del proyecto.
 
 ## Mantenimiento
 
