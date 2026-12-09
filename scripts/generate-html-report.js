@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const reporter = require('multiple-cucumber-html-reporter');
 const { summarize, renderHtml } = require('./execution-summary');
+const { shouldOpenReport, openReport } = require('./open-report');
 
 const root = path.resolve(__dirname, '..', 'reports');
 const manifest = path.join(root, 'execution.json');
@@ -41,10 +42,18 @@ for (const row of summary.rows) {
     reportFailure = true;
   }
 }
-fs.writeFileSync(path.join(root, 'index.html'), renderHtml(execution, links), 'utf8');
+const indexPath = path.join(root, 'index.html');
+fs.writeFileSync(indexPath, renderHtml(execution, links), 'utf8');
 if (reportFailure) {
   console.error('\n[REPORTE] Generado con incidencias: reports/index.html');
 } else {
   console.log('\n[REPORTE] Reporte consolidado generado: reports/index.html');
 }
 if (reportFailure) process.exitCode = 1;
+if (shouldOpenReport()) {
+  openReport(indexPath).catch(error => {
+    // A GUI launch problem must not invalidate an already generated report.
+    console.warn('[REPORTE] No se pudo abrir Chromium: ' + error.message);
+    console.warn('[REPORTE] Abre reports/index.html desde tu navegador.');
+  });
+}
