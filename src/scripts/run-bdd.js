@@ -43,8 +43,43 @@ function countScenarios(report) {
     ? feature.elements.filter(element => element.type === 'scenario').length : 0), 0);
 }
 
+function executionResult(browser, exitCode, report, elapsedMs) {
+  if (!BROWSERS.includes(browser)) throw new Error('Unsupported browser.');
+  const scenarios = report === null ? null : countScenarios(report);
+  const outcome = exitCode === 0 && scenarios > 0 ? 'Passed'
+    : exitCode === 0 && scenarios === 0 ? 'No scenarios'
+    : 'Failed';
+  return { browser, outcome, scenarios, elapsedMs };
+}
+
+function formatJobSummary(results) {
+  return [
+    '## Cucumber BDD execution',
+    '',
+    '| Browser | Result | Scenarios in JSON | Elapsed |',
+    '| --- | --- | ---: | ---: |',
+    ...results.map(result => '| ' + result.browser + ' | ' + result.outcome + ' | ' +
+      (result.scenarios === null ? 'Unavailable' : result.scenarios) + ' | ' +
+      (result.elapsedMs / 1000).toFixed(1) + ' s |'),
+    '',
+    'Scenario counts describe the JSON report; the result also requires a successful Cucumber exit code.',
+    'HTML reports and screenshots are available in the workflow artifacts when generated.',
+    ''
+  ].join('\n');
+}
+
+function publishSummary(results, env = process.env) {
+  if (env.GITHUB_ACTIONS !== 'true' || !env.GITHUB_STEP_SUMMARY) return;
+  try {
+    fs.appendFileSync(env.GITHUB_STEP_SUMMARY, formatJobSummary(results) + '\n', 'utf8');
+  } catch {
+    console.warn('Unable to publish GitHub job summary; test results remain unchanged.');
+  }
+}
+
 function runBrowser(browser, tag) {
   if (!BROWSERS.includes(browser)) throw new Error('Unsupported browser.');
+  const started = Date.now();
   const reportDir = path.join(ROOT, 'reports', browser);
   const screenshotDir = path.join(ROOT, 'screenshots', browser);
   // Only remove the output of the selected browser, never the other browsers.
@@ -70,27 +105,35 @@ function runBrowser(browser, tag) {
     shell: false
   });
   if (result.error) throw result.error;
-  if (result.status !== 0) return false;
-  const count = countScenarios(JSON.parse(fs.readFileSync(path.join(ROOT, report), 'utf8')));
-  if (count === 0) {
-    console.error('No scenarios matched the selected tag expression.');
-    return false;
+  let json = null;
+  try {
+    json = JSON.parse(fs.readFileSync(path.join(ROOT, report), 'utf8'));
+    countScenarios(json);
+  } catch {
+    json = null;
+    console.error('Cucumber JSON report is missing or invalid.');
   }
-  return true;
+  const summary = executionResult(browser, result.status, json, Date.now() - started);
+  if (summary.outcome === 'No scenarios') {
+    console.error('No scenarios matched the selected tag expression.');
+  }
+  return summary;
 }
 
 function main(args) {
   const { browsers, tag } = parseArgs(args);
-  let success = true;
+  const results = [];
   for (const browser of browsers) {
+    const started = Date.now();
     try {
-      if (!runBrowser(browser, tag)) success = false;
+      results.push(runBrowser(browser, tag));
     } catch (error) {
       console.error('Execution failed on ' + browser + ': ' + error.message);
-      success = false;
+      results.push(executionResult(browser, null, null, Date.now() - started));
     }
   }
-  return success ? 0 : 1;
+  publishSummary(results);
+  return results.every(result => result.outcome === 'Passed') ? 0 : 1;
 }
 
 if (require.main === module) {
@@ -101,4 +144,4 @@ if (require.main === module) {
     process.exitCode = 1;
   }
 }
-module.exports = { parseArgs, countScenarios };
+module.exports = { parseArgs, countScenarios, executionResult, formatJobSummary };

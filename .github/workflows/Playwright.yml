@@ -41,7 +41,7 @@ jobs:
         run: npm ci
       - name: Install selected browser
         run: npx playwright install --with-deps "$BROWSER"
-      - name: Run existing BDD regression
+      - name: Run BDD regression
         run: npm run test:base -- --tags "$TEST_TAG"
       - name: Generate HTML report
         if: always() && hashFiles('reports/**/cucumber-report.json') != ''
@@ -56,3 +56,21 @@ jobs:
             screenshots/
           if-no-files-found: warn
           retention-days: 7
+
+  regression-gate:
+    name: Cross-Browser Quality Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    needs: [web-tests]
+    if: always()
+    steps:
+      - name: Require every browser to pass
+        env:
+          REGRESSION_RESULT: ${{ needs.web-tests.result }}
+        shell: bash
+        run: |
+          if [[ "$REGRESSION_RESULT" != "success" ]]; then
+            echo "Cross-browser regression did not succeed: $REGRESSION_RESULT"
+            exit 1
+          fi
+          echo "All three browser jobs completed successfully."
