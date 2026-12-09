@@ -4,57 +4,62 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag a ejecutar"
-        required: false
-        default: "@SauceDemo"
+        description: 'Cucumber tag expression'
+        required: true
+        default: '@SauceDemo'
+        type: string
       browser:
-        description: "Browser a ejecutar (chromium | firefox | webkit)"
-        required: false
-        default: "chromium"
+        description: 'Browser'
+        required: true
+        default: 'chromium'
         type: choice
-        options:
-          - chromium
-          - firefox
-          - webkit
+        options: [chromium, firefox, webkit]
+
+permissions:
+  contents: read
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-
+  web-tags:
+    name: Web Tests by Tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BROWSER: ${{ inputs.browser }}
+      TEST_TAG: ${{ inputs.tag }}
     steps:
-      - name: Checkout código
+      - name: Checkout repository
         uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-
-      - name: Instalar dependencias
-        run: npm install
-
-      - name: Instalar navegadores Playwright
-        run: npx playwright install --with-deps
-
-      - name: Limpiar screenshots y reports
-        run: rm -rf screenshots reports
-
-      - name: Ejecutar tests por tag y browser
-        run: npm run test:${{ github.event.inputs.browser}}:tag --tags "${{ github.event.inputs.tag}}"
-
-      - name: Guardar reporte JSON de Cucumber
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: cucumber-report
-          path: reports/
-
-      - name: Generar reporte HTML
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Validate selection
+        shell: bash
+        run: |
+          case "$BROWSER" in chromium|firefox|webkit) ;; *) echo "Unsupported browser"; exit 1 ;; esac
+          if [[ -z "${TEST_TAG//[[:space:]]/}" ]]; then
+            echo "Tag expression cannot be empty"
+            exit 1
+          fi
+      - name: Install selected browser
+        run: npx playwright install --with-deps "$BROWSER"
+      - name: Run selected scenarios
+        run: npm run test:base -- --tags "$TEST_TAG"
+      - name: Generate HTML report
+        if: always() && hashFiles('reports/cucumber-report.json') != ''
         run: npm run report
-
-      - name: Guardar reporte HTML
+      - name: Upload reports and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: html-report
-          path: reports/html/
+          name: cucumber-tags-${{ inputs.browser }}
+          path: |
+            reports/
+            screenshots/
+          if-no-files-found: warn
+          retention-days: 7

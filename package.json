@@ -10,15 +10,15 @@
     "test:chromium": "npm run clean && cross-env BROWSER=chromium npm run test:base",
     "test:chromium:tag": "npm run clean && cross-env BROWSER=chromium npm run test:tag --",
     "test:firefox": "npm run clean && cross-env BROWSER=firefox npm run test:base",
-    "test:firefox:tag": "npm run clean && cross-env BROWSER=firefox npm run test:tag --",    
+    "test:firefox:tag": "npm run clean && cross-env BROWSER=firefox npm run test:tag --",
     "test:webkit": "npm run clean && cross-env BROWSER=webkit npm run test:base",
-    "test:webkit:tag": "npm run clean && cross-env BROWSER=webkit npm run test:tag --",    
+    "test:webkit:tag": "npm run clean && cross-env BROWSER=webkit npm run test:tag --",
     "test:allRemote": "npm run test:chromium:tag -- @SauceDemo && npm run test:firefox:tag -- @SauceDemo && npm run test:webkit:tag -- @SauceDemo",
     "test:allLocal": "npm run test:chromium:tag -- @SauceDemo && npm run test:firefox:tag -- @SauceDemo",
     "test:base": "cucumber-js --require-module ts-node/register --require src/step-definitions/**/*.ts --require src/support/**/*.ts src/features --format json:reports/cucumber-report.json",
     "test:tag": "cucumber-js --require-module ts-node/register --require src/step-definitions/**/*.ts --require src/support/**/*.ts src/features --format json:reports/cucumber-report.json --tags",
     "report": "node src/scripts/generate-html-report.js",
-    "prepare": "npx playwright install --with-deps"
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "devDependencies": {
