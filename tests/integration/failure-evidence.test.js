@@ -8,7 +8,7 @@ const reporter = require('multiple-cucumber-html-reporter');
 
 const root = path.resolve(__dirname, '../..');
 const cli = path.join(root, 'node_modules', '@cucumber', 'cucumber', 'bin', 'cucumber.js');
-const config = path.join(root, 'tests', 'fixtures', 'evidence', 'cucumber.cjs');
+const config = 'tests/fixtures/evidence/cucumber.cjs';
 const marker = 'FRAMEWORK_EXPECTED_EVIDENCE_FAILURE';
 
 function collectPngAttachments(value, result = []) {
@@ -32,8 +32,13 @@ test('real Cucumber failure produces a PNG attachment and an HTML report', { tim
     const run = spawnSync(process.execPath, [
       cli, '--config', config, '--format', 'json:' + jsonPath
     ], {
-      cwd: dir,
-      env: { ...process.env, BROWSER: 'chromium', TS_NODE_PROJECT: path.join(root, 'tsconfig.json') },
+      cwd: root,
+      env: {
+        ...process.env,
+        BROWSER: 'chromium',
+        TS_NODE_PROJECT: path.join(root, 'tsconfig.json'),
+        EVIDENCE_VALIDATION_SCREENSHOT_ROOT: path.join(dir, 'screenshots')
+      },
       encoding: 'utf8',
       timeout: 90_000
     });
