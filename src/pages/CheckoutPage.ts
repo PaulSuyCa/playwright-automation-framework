@@ -1,27 +1,22 @@
-import { Page } from 'playwright';
-import { expect } from 'chai';
+import type { Page } from 'playwright';
+import { expect } from '@playwright/test';
 
 export class CheckoutPage {
-  constructor(private page: Page) {}
+  constructor(private readonly page: Page) {}
 
-  async fillInformation(firstName: string, lastName: string, postalCode: string) {
-    await this.page.fill('input[data-test="firstName"]', firstName);
-    await this.page.fill('input[data-test="lastName"]', lastName);
-    await this.page.fill('input[data-test="postalCode"]', postalCode);
-    await this.page.click('input[data-test="continue"]');
+  async fillInformation(firstName: string, lastName: string, postalCode: string): Promise<void> {
+    await this.page.locator('input[data-test="firstName"]').fill(firstName);
+    await this.page.locator('input[data-test="lastName"]').fill(lastName);
+    await this.page.locator('input[data-test="postalCode"]').fill(postalCode);
+    await this.page.locator('input[data-test="continue"]').click();
   }
 
-  async finishOrder() {
-    await this.page.click('button[data-test="finish"]');
+  async finishOrder(): Promise<void> {
+    await this.page.locator('button[data-test="finish"]').click();
   }
 
-  async getConfirmation(): Promise<string | null> {
-    return this.page.textContent('.complete-header');
-  }
-
-  //Metodos Assertions 
-  async assertCheckout(confirmMsg: string[], confirmation: string) {
-    expect(confirmMsg, '[ERROR] No se encontró el producto seleccionado').to.include(confirmation);
-    console.info(`[INFO] El producto seleccionado: "${confirmation}" está en el carrito`);
+  async assertCheckout(confirmation: string): Promise<void> {
+    await expect(this.page.locator('.complete-header')).toBeVisible();
+    await expect(this.page.locator('.complete-header')).toHaveText(confirmation);
   }
 }

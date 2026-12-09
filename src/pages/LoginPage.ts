@@ -1,37 +1,29 @@
-import { Page } from 'playwright';
-import { expect } from 'chai';
+import type { Page } from 'playwright';
+import { expect } from '@playwright/test';
 
 export class LoginPage {
-  constructor(private page: Page) {}
+  constructor(private readonly page: Page) {}
 
-  async goto() {
+  async goto(): Promise<void> {
     await this.page.goto('https://www.saucedemo.com/');
   }
 
-  async login(username: string, password: string) {
-    await this.page.fill('#user-name', username);
-    await this.page.fill('#password', password);
-    await this.page.click('#login-button');
+  async login(username: string, password: string): Promise<void> {
+    await this.page.locator('#user-name').fill(username);
+    await this.page.locator('#password').fill(password);
+    await this.page.locator('#login-button').click();
   }
 
-  async getErrorMessage(): Promise<string | null> {
-    return this.page.textContent('[data-test="error"]');
+  async assertOnInventoryPage(): Promise<void> {
+    await expect(this.page).toHaveURL('https://www.saucedemo.com/inventory.html');
+    await expect(this.page.locator('[data-test="title"]')).toHaveText('Products');
   }
 
-  //Metodos Assertions 
-  async assertOnInventoryPage(currentUrl: string) {
-    const expectedFragment = 'inventory.html';
-    if (currentUrl.includes(expectedFragment)) {
-      console.info(`[INFO] Login exitoso. URL actual: ${currentUrl}`);
-    } else {
-      console.error(`[ERROR] Login fallido. Se esperaba que la URL contenga '${expectedFragment}', pero se encontró: ${currentUrl}`);
-    }
-    expect(currentUrl).to.include(expectedFragment);
-  }
-
-  async assertLoginErrorMessage(errorMsg: string | null) {
-    expect(errorMsg, '[ERROR] No se encontró ningún mensaje de error en la pantalla').to.not.be.null;
-    expect(errorMsg!.toLowerCase(), `[ERROR] Mensaje de error inesperado: "${errorMsg}"`).to.include('epic sadface');
-    console.info(`[INFO] Mensaje de error mostrado correctamente: "${errorMsg}"`);
+  async assertLoginErrorMessage(expected: string): Promise<void> {
+    const error = this.page.locator('[data-test="error"]');
+    await expect(error).toBeVisible();
+    await expect(error).toHaveText(expected);
+    await expect(this.page).toHaveURL('https://www.saucedemo.com/');
+    await expect(this.page.locator('#login-button')).toBeVisible();
   }
 }

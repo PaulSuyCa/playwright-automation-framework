@@ -1,49 +1,88 @@
 name: Tests Playwright + Cucumber
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-
+  web-tests:
+    name: Web Regression (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+      TEST_TAG: '@SauceDemo'
     steps:
-      - name: Checkout código
+      - name: Checkout repository
         uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-
-      - name: Instalar dependencias
-        run: npm install
-
-      - name: Instalar navegadores Playwright
-        run: npx playwright install --with-deps
-
-      - name: Limpiar screenshots y reports
-        run: rm -rf screenshots reports
-
-      - name: Ejecutar tests @SauceDemo All browser
-        run: npm run test:allRemote
-
-      - name: Guardar reporte JSON de Cucumber
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: cucumber-report
-          path: reports/
-
-      - name: Generar reporte HTML
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install selected browser
+        run: npx playwright install --with-deps "$BROWSER"
+      - name: Run BDD regression
+        run: npm run test:base -- --tags "$TEST_TAG"
+      - name: Generate HTML report
+        if: always() && hashFiles('reports/**/cucumber-report.json') != ''
         run: npm run report
-
-      - name: Guardar reporte HTML
+      - name: Upload reports and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: html-report
-          path: reports/html/
+          name: cucumber-${{ matrix.browser }}
+          path: |
+            reports/
+            screenshots/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Validate failure evidence on an isolated local page
+        if: success() && matrix.browser == 'chromium'
+        run: npm run test:evidence
+      - name: Upload controlled failure evidence
+        if: always() && matrix.browser == 'chromium' && hashFiles('evidence-validation/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-evidence-validation
+          path: evidence-validation/
+          if-no-files-found: error
+          retention-days: 7
+
+  regression-gate:
+    name: Cross-Browser Quality Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    needs: [web-tests]
+    if: always()
+    steps:
+      - name: Require every browser to pass
+        env:
+          REGRESSION_RESULT: ${{ needs.web-tests.result }}
+        shell: bash
+        run: |
+          if [[ "$REGRESSION_RESULT" != "success" ]]; then
+            echo "Cross-browser regression did not succeed: $REGRESSION_RESULT"
+            exit 1
+          fi
+          echo "All three browser jobs completed successfully."
