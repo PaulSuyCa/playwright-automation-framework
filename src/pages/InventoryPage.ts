@@ -1,18 +1,23 @@
-import { Page } from 'playwright';
+import type { Page } from 'playwright';
+import { expect } from '@playwright/test';
 
 export class InventoryPage {
-  constructor(private page: Page) {}
+  constructor(private readonly page: Page) {}
 
-  async addProductToCart(product: string) {
-    await this.page.click(`button[data-test="add-to-cart-${product}"]`);
+  async addProductToCart(product: string): Promise<void> {
+    await this.page.locator('button[data-test="add-to-cart-' + product + '"]').click();
   }
 
-  async openCart() {
-    await this.page.click('.shopping_cart_link');
+  async openCart(): Promise<void> {
+    await this.page.locator('.shopping_cart_link').click();
   }
 
-  async getCartCount(): Promise<number> {
-    const badge = await this.page.locator('.shopping_cart_badge');
-    return (await badge.count()) > 0 ? parseInt(await badge.innerText()) : 0;
+  async assertCartCount(count: number): Promise<void> {
+    const badge = this.page.locator('.shopping_cart_badge');
+    if (count === 0) {
+      await expect(badge).toHaveCount(0);
+    } else {
+      await expect(badge).toHaveText(String(count));
+    }
   }
 }
