@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { parseArgs, countScenarios, executionResult, formatJobSummary } = require('./run-bdd');
+const { parseArgs, countScenarios, executionResult, formatJobSummary } = require('../../scripts/run-bdd');
 
 test('default regression uses Chromium and the main tag', () => {
   assert.deepEqual(parseArgs([], {}), { browsers: ['chromium'], tag: '@SauceDemo' });

@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const reporter = require('multiple-cucumber-html-reporter');
 
-const root = path.resolve(__dirname, '../..', 'reports');
+const root = path.resolve(__dirname, '..', 'reports');
 const browsers = ['chromium', 'firefox', 'webkit'];
 const selected = process.env.BROWSER?.trim().toLowerCase();
 if (selected !== undefined && !browsers.includes(selected)) {

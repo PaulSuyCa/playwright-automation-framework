@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '..');
 const BROWSERS = ['chromium', 'firefox', 'webkit'];
 
 function parseArgs(args, env = process.env) {
