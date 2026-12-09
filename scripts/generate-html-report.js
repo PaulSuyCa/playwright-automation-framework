@@ -24,6 +24,7 @@ for (const row of summary.rows) {
       reportName: 'Reporte de Pruebas - ' + browser,
       pageTitle: 'Reporte SauceDemo',
       displayDuration: true,
+      disableLog: true,
       customData: {
         title: 'Información de ejecución',
         data: [
@@ -41,5 +42,9 @@ for (const row of summary.rows) {
   }
 }
 fs.writeFileSync(path.join(root, 'index.html'), renderHtml(execution, links), 'utf8');
-console.log('\n[REPORTE] Vista consolidada: reports/index.html');
+if (reportFailure) {
+  console.error('\n[REPORTE] Generado con incidencias: reports/index.html');
+} else {
+  console.log('\n[REPORTE] Reporte consolidado generado: reports/index.html');
+}
 if (reportFailure) process.exitCode = 1;
