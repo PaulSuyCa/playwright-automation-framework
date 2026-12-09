@@ -1,34 +1,45 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const reporter = require('multiple-cucumber-html-reporter');
+const { summarize, renderHtml } = require('./execution-summary');
 
 const root = path.resolve(__dirname, '..', 'reports');
-const browsers = ['chromium', 'firefox', 'webkit'];
-const selected = process.env.BROWSER?.trim().toLowerCase();
-if (selected !== undefined && !browsers.includes(selected)) {
-  throw new Error('Unsupported browser for reporting');
-}
-const available = (selected ? [selected] : browsers).filter(browser =>
-  fs.existsSync(path.join(root, browser, 'cucumber-report.json'))
-);
-if (!available.length) throw new Error('No Cucumber JSON reports found.');
-
-for (const browser of available) {
+const manifest = path.join(root, 'execution.json');
+if (!fs.existsSync(manifest)) throw new Error('No execution manifest found. Run the BDD tests first.');
+const execution = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+const summary = summarize(execution);
+const links = {};
+let reportFailure = false;
+for (const row of summary.rows) {
+  const browser = row.browser;
+  if (row.total === null || row.total === 0) continue;
   const dir = path.join(root, browser);
   const reportPath = path.join(dir, 'html');
-  fs.rmSync(reportPath, { recursive: true, force: true });
-  reporter.generate({
-    jsonDir: dir,
-    reportPath,
-    reportName: 'Reporte de Pruebas - ' + browser,
-    pageTitle: 'Reporte SauceDemo',
-    displayDuration: true,
-    customData: {
-      title: 'Información de ejecución',
-      data: [
-        { label: 'Motor Playwright', value: browser },
-        { label: 'Fecha del reporte', value: new Date().toISOString() }
-      ]
-    }
-  });
+  try {
+    fs.rmSync(reportPath, { recursive: true, force: true });
+    if (!fs.existsSync(path.join(dir, 'cucumber-report.json'))) throw new Error('Missing JSON report.');
+    reporter.generate({
+      jsonDir: dir,
+      reportPath,
+      reportName: 'Reporte de Pruebas - ' + browser,
+      pageTitle: 'Reporte SauceDemo',
+      displayDuration: true,
+      customData: {
+        title: 'Información de ejecución',
+        data: [
+          { label: 'Motor Playwright', value: browser },
+          { label: 'Inicio de ejecución', value: execution.startedAt },
+          { label: 'Fecha del reporte', value: new Date().toISOString() }
+        ]
+      }
+    });
+    if (!fs.existsSync(path.join(reportPath, 'index.html'))) throw new Error('Missing generated HTML.');
+    links[browser] = true;
+  } catch (error) {
+    console.error('Unable to generate report for ' + browser + ': ' + error.message);
+    reportFailure = true;
+  }
 }
+fs.writeFileSync(path.join(root, 'index.html'), renderHtml(execution, links), 'utf8');
+console.log('\n[REPORTE] Vista consolidada: reports/index.html');
+if (reportFailure) process.exitCode = 1;

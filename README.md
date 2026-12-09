@@ -18,6 +18,7 @@ Cucumber ejecuta los escenarios Gherkin y sus step definitions. Los Page Objects
 ├── scripts/
 │   ├── clean.js             # Limpieza de artefactos generados
 │   ├── run-bdd.js           # Orquestación de navegadores y tags
+│   ├── execution-summary.js # Métricas, consola y reporte consolidado
 │   └── generate-html-report.js
 ├── src/
 │   ├── features/            # Escenarios Gherkin
@@ -123,13 +124,15 @@ La versión v1.0.0 se validó en GitHub Actions (Ubuntu). El pipeline incorpora 
 | --- | --- |
 | TypeScript | Sin errores |
 | Auditoría de dependencias | 0 vulnerabilidades detectadas |
-| Pruebas unitarias del runner | 8 aprobadas |
+| Pruebas unitarias del runner y reporting | 14 aprobadas |
 | Selección de escenarios | 4 aprobadas, 1 omitida fuera de CI |
 | Regresión de tres navegadores | 6 escenarios por navegador (18 ejecuciones) |
-| Reportes HTML | Un reporte por navegador |
+| Reportes HTML | Resumen de ejecución y detalle por navegador |
 | Prueba de evidencias | 1 aprobada, con fallo intencional verificado internamente |
 
 La prueba de rechazo de una selección vacía se ejecuta exclusivamente con la configuración de CI para no reemplazar reportes locales existentes. La prueba de evidencias usa un directorio temporal y lo limpia al finalizar; el artefacto separado se conserva en CI. Si `npm audit` detecta nuevas vulnerabilidades, investigar antes de realizar cambios de dependencias; no ejecutar `npm audit fix --force` como solución automática.
+
+La consola mantiene el detalle de Cucumber y muestra una tabla final con el resultado, métricas y duración por navegador.
 
 ## Cobertura
 
@@ -148,9 +151,9 @@ Incluye acceso válido, credenciales inválidas, usuario bloqueado, adición de 
 npm run report
 ```
 
-Abrir `reports/<browser>/html/index.html` después de ejecutar las pruebas y generar el reporte. El JSON se conserva en `reports/<browser>/cucumber-report.json`; las capturas de escenarios fallidos se almacenan en `screenshots/<browser>/` y se adjuntan al resultado Cucumber cuando es posible.
+Abrir **`reports/index.html`** para consultar el resultado global de la última ejecución: escenarios aprobados, fallidos, otros estados, duración, tags, resultados por navegador y escenarios individuales. Desde esa página se accede al detalle HTML de cada navegador en `reports/<browser>/html/index.html`. El manifiesto `reports/execution.json` delimita los resultados de la última invocación del runner, sin mezclar ejecuciones previas. El JSON se conserva en `reports/<browser>/cucumber-report.json`; las capturas de escenarios fallidos se almacenan en `screenshots/<browser>/` y se adjuntan al resultado Cucumber cuando es posible.
 
-Cada ejecución reemplaza únicamente las evidencias del navegador seleccionado. Los resultados de distintos navegadores pueden corresponder a ejecuciones diferentes. `npm run clean` elimina todos los reportes y capturas generados. Estos directorios no se versionan.
+Cada ejecución reemplaza únicamente las evidencias del navegador seleccionado. Los reportes individuales de navegadores no seleccionados pueden permanecer en disco, pero quedan excluidos de la vista consolidada. Una ejecución incompleta o sin datos no aparece como aprobada. En CI, cada job de la matriz conserva su resumen y reporte individual; la consolidación entre jobs se aborda separadamente. `npm run clean` elimina todos los reportes y capturas generados. Estos directorios no se versionan.
 
 La validación de evidencias ejecuta un escenario deliberadamente fallido sobre una página HTML local, fuera de `src/features`. Comprueba el código de salida, el error esperado, la captura PNG, su adjunto JSON y el reporte HTML. La prueba de integración es exitosa únicamente si esos controles se cumplen. En CI se conserva un artefacto separado `cucumber-evidence-validation`, sin mezclar el fallo controlado con la regresión de SauceDemo.
 

@@ -1,6 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { randomUUID } = require('node:crypto');
+const { scenarioDetails, formatConsoleSummary } = require('./execution-summary');
 
 const ROOT = path.resolve(__dirname, '..');
 const BROWSERS = ['chromium', 'firefox', 'webkit'];
@@ -49,7 +51,7 @@ function executionResult(browser, exitCode, report, elapsedMs) {
   const outcome = exitCode === 0 && scenarios > 0 ? 'Passed'
     : exitCode === 0 && scenarios === 0 ? 'No scenarios'
     : 'Failed';
-  return { browser, outcome, scenarios, elapsedMs };
+  return { browser, outcome, scenarios, elapsedMs, details: report === null ? null : scenarioDetails(report) };
 }
 
 function formatJobSummary(results) {
@@ -88,7 +90,7 @@ function runBrowser(browser, tag) {
   fs.mkdirSync(reportDir, { recursive: true });
   const report = path.join('reports', browser, 'cucumber-report.json');
   const cli = path.join(ROOT, 'node_modules', '@cucumber', 'cucumber', 'bin', 'cucumber.js');
-  console.log('Running BDD regression on ' + browser);
+  console.log('\n[BDD] Ejecutando en ' + browser + '...');
   const result = spawnSync(process.execPath, [
     cli,
     '--config', 'cucumber.cjs',
@@ -118,18 +120,48 @@ function runBrowser(browser, tag) {
 
 function main(args) {
   const { browsers, tag } = parseArgs(args);
-  const results = [];
+  const dir = path.join(ROOT, 'reports');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.rmSync(path.join(dir, 'index.html'), { force: true });
+  const startedAt = new Date().toISOString();
+  const started = Date.now();
+  const execution = {
+    id: randomUUID(),
+    tag,
+    browsers,
+    startedAt,
+    finishedAt: null,
+    elapsedMs: null,
+    results: []
+  };
+  const save = () => fs.writeFileSync(path.join(dir, 'execution.json'), JSON.stringify(execution, null, 2) + '\n');
+  save();
+  console.log('\n========================================');
+  console.log('  PLAYWRIGHT + CUCUMBER | Ejecutando BDD');
+  console.log('========================================');
+  console.log('Tags: ' + tag);
+  console.log('Navegadores: ' + browsers.join(', '));
   for (const browser of browsers) {
-    const started = Date.now();
+    const browserStarted = Date.now();
+    let result;
     try {
-      results.push(runBrowser(browser, tag));
+      result = runBrowser(browser, tag);
     } catch (error) {
       console.error('Execution failed on ' + browser + ': ' + error.message);
-      results.push(executionResult(browser, null, null, Date.now() - started));
+      result = executionResult(browser, null, null, Date.now() - browserStarted);
     }
+    execution.results.push(result);
+    save();
+    console.log('[BDD] ' + browser + ': ' + result.outcome + ' | ' +
+      (result.scenarios === null ? 'sin datos de escenarios' : result.scenarios + ' escenarios') +
+      ' | ' + (result.elapsedMs / 1000).toFixed(1) + ' s');
   }
-  publishSummary(results);
-  return results.every(result => result.outcome === 'Passed') ? 0 : 1;
+  execution.finishedAt = new Date().toISOString();
+  execution.elapsedMs = Date.now() - started;
+  save();
+  console.log(formatConsoleSummary(execution));
+  publishSummary(execution.results);
+  return execution.results.every(result => result.outcome === 'Passed') ? 0 : 1;
 }
 
 if (require.main === module) {
