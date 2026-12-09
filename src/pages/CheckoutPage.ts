@@ -1,5 +1,5 @@
-import { Page } from 'playwright';
-import { expect } from 'chai';
+import type { Page } from 'playwright';
+import { expect } from '@playwright/test';
 
 export class CheckoutPage {
   constructor(private page: Page) {}
@@ -15,13 +15,8 @@ export class CheckoutPage {
     await this.page.click('button[data-test="finish"]');
   }
 
-  async getConfirmation(): Promise<string | null> {
-    return this.page.textContent('.complete-header');
-  }
-
-  //Metodos Assertions 
-  async assertCheckout(confirmMsg: string[], confirmation: string) {
-    expect(confirmMsg, '[ERROR] No se encontró el producto seleccionado').to.include(confirmation);
-    console.info(`[INFO] El producto seleccionado: "${confirmation}" está en el carrito`);
+  async assertCheckout(confirmation: string): Promise<void> {
+    await expect(this.page.locator('.complete-header')).toBeVisible();
+    await expect(this.page.locator('.complete-header')).toHaveText(confirmation);
   }
 }
