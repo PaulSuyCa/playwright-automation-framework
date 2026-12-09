@@ -125,7 +125,7 @@ La versión v1.0.0 se validó en GitHub Actions (Ubuntu). El pipeline incorpora 
 | --- | --- |
 | TypeScript | Sin errores |
 | Auditoría de dependencias | 0 vulnerabilidades detectadas |
-| Pruebas unitarias del runner y reporting | 22 aprobadas |
+| Pruebas unitarias del runner y reporting | 24 aprobadas |
 | Selección de escenarios | 4 aprobadas, 1 omitida fuera de CI |
 | Regresión de tres navegadores | 6 escenarios por navegador (18 ejecuciones) |
 | Reportes HTML | Resumen de ejecución y detalle por navegador |
@@ -152,7 +152,7 @@ Incluye acceso válido, credenciales inválidas, usuario bloqueado, adición de 
 npm run report
 ```
 
-En ejecución local, `npm run report` abre automáticamente la vista consolidada en el Chromium instalado por Playwright. Para generar el reporte sin abrir el navegador, usar `npm run report -- --no-open`. En GitHub Actions no se abre ninguna ventana. Si Chromium no está instalado, ejecutar `npx playwright install chromium` o abrir el HTML desde un navegador existente.
+En ejecución local, `npm run report` abre automáticamente la vista consolidada en una ventana del Chromium instalado por Playwright, usando un perfil dedicado en `.playwright/report-browser-profile` (ignorado por Git y separado de los reportes). No depende de la asociación de archivos HTML del sistema. Para generar el reporte sin abrir el navegador, usar `npm run report -- --no-open`. En GitHub Actions no se abre ninguna ventana. Si Chromium no está instalado, ejecutar `npx playwright install chromium` o abrir el HTML desde un navegador existente.
 
 Abrir **`reports/index.html`** para consultar el resultado global de la última ejecución: escenarios aprobados, fallidos, otros estados, duración, tags, resultados por navegador y escenarios individuales. Desde esa página se accede al detalle HTML de cada navegador en `reports/<browser>/html/index.html`. El manifiesto `reports/execution.json` delimita los resultados de la última invocación del runner, sin mezclar ejecuciones previas. El JSON se conserva en `reports/<browser>/cucumber-report.json`; las capturas de escenarios fallidos se almacenan en `screenshots/<browser>/` y se adjuntan al resultado Cucumber cuando es posible.
 

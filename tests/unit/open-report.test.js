@@ -22,6 +22,8 @@ test('launches Chromium directly using a file URL without shell interpolation', 
     launch: (executable, args, options) => {
       assert.equal(executable, browser);
       assert.equal(args.at(-1), pathToFileURL(file).href);
+      assert.ok(args.includes('--new-window'));
+      assert.ok(args.includes('--user-data-dir=' + path.resolve(__dirname, '../..', '.playwright', 'report-browser-profile')));
       assert.equal(options.shell, false);
       assert.equal(options.detached, true);
       const child = new EventEmitter();
@@ -35,7 +37,7 @@ test('launches Chromium directly using a file URL without shell interpolation', 
 test('reports missing Chromium without trying to launch another program', async () => {
   await assert.rejects(openReport('index.html', {
     executablePath: () => 'missing',
-    exists: () => false,
+    exists: file => file !== 'missing',
     launch: () => assert.fail('unexpected launch')
   }), /Chromium no está instalado/);
 });
@@ -49,4 +51,19 @@ test('reports browser launch errors', async () => {
       return child;
     }
   }), /launch failed/);
+});
+
+test('reports missing HTML before resolving or launching the browser', async () => {
+  await assert.rejects(openReport('index.html', {
+    executablePath: () => assert.fail('unexpected executable lookup'),
+    exists: () => false,
+    launch: () => assert.fail('unexpected launch')
+  }), /No se encontró el reporte consolidado/);
+});
+test('turns synchronous executable resolution errors into a rejected promise', async () => {
+  await assert.rejects(openReport('index.html', {
+    executablePath: () => { throw new Error('lookup failed'); },
+    exists: () => true,
+    launch: () => assert.fail('unexpected launch')
+  }), /lookup failed/);
 });
